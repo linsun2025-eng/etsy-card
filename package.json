@@ -1,0 +1,6 @@
+{
+  "name": "etsy-card-automation",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}
