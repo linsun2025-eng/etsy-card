@@ -1,6 +1,11 @@
 {
-  "name": "etsy-card-automation",
+  "name": "hyggepawnook-cards",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node test-local.mjs && node test-birthday.mjs && node test-tree.mjs"
+  }
 }

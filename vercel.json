@@ -1,0 +1,114 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "source": "/birthday",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/birthday/upload",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/birthday/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/christmas-tree",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/christmas-tree/upload",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/christmas-tree/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/card",
+      "destination": "/api/birthday-api?action=card"
+    },
+    {
+      "source": "/api/tree-card",
+      "destination": "/api/tree-api?action=card"
+    },
+    {
+      "source": "/api/upload",
+      "destination": "/api/birthday-api?action=upload"
+    },
+    {
+      "source": "/api/tree-upload",
+      "destination": "/api/tree-api?action=upload"
+    },
+    {
+      "source": "/api/upload-file",
+      "destination": "/api/birthday-api?action=upload-file"
+    },
+    {
+      "source": "/api/tree-upload-file",
+      "destination": "/api/tree-api?action=upload-file"
+    },
+    {
+      "source": "/api/upload-complete",
+      "destination": "/api/birthday-api?action=upload-complete"
+    },
+    {
+      "source": "/api/tree-upload-complete",
+      "destination": "/api/tree-api?action=upload-complete"
+    },
+    {
+      "source": "/api/upload-token",
+      "destination": "/api/birthday-api?action=upload-token"
+    },
+    {
+      "source": "/api/tree-upload-token",
+      "destination": "/api/tree-api?action=upload-token"
+    }
+  ]
+}

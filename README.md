@@ -1,145 +1,133 @@
-# Etsy 訂單 → 專屬卡片連結 → 交付買家（Vercel + GitHub 版）
+# HyggePawNook 賀卡系統（合併部署版）
 
-你的技術棧：**GitHub 放程式、Vercel 跑網站、GitHub Actions 當鬧鐘**。
-Etsy 沒有 webhook，所以由 Actions 每 5 分鐘叫一次 Vercel，Vercel 去問 Etsy 有沒有新單。
+狀態：**程式已合併、本地 mock 測試全過；尚未部署、生日/聖誕樹卡尚未上架、
+未開通 Vercel Blob。** 本資料夾由 `birthday-card-prod/`（雪花球 + 生日卡）與
+`christmas-tree-prod/`（聖誕粒子樹卡）合併而成，線上雪花球卡未被改動。
+雪花球原始安裝說明見 `SETUP.md`。
 
-```
-GitHub Actions（每 5 分鐘）
-   ↓ curl /api/run（帶 CRON_SECRET）
-Vercel Function
-   ↓ GET shops/{shop_id}/receipts
-Etsy API（你的 keystring + OAuth token，存在 Upstash）
-   ↓ 解析 transactions[].variations[] 的個人化答案
-https://你的網址/?to=Emily&from=Amy&msg=Merry+Christmas!
-   ↓ 交付（二選一，見下方「交付方式」）
-A. buyer_email 已核准 → Resend 直接寄買家
-B. 預設 → 寄通知給賣家，賣家把連結貼進 Etsy Messages
-```
+## 架構
 
-## 檔案結構
+沿用既有棧：GitHub 放程式、Vercel 跑網站與 Functions、GitHub Actions 每 5 分鐘
+呼叫 `/api/run` 查 Etsy 訂單、Upstash Redis 存狀態、Resend 寄通知、
+Vercel Blob 存買家照片/錄音（只寫了程式介面，未開通）。
 
 ```
-index.html                 ← 卡片本體（已含英文版）
-api/run.js                 ← 執行一次：抓單、組連結、交付
-api/pending.js             ← 待手動交付清單（需 x-cron-secret）
-api/health.js              ← 檢查授權與設定
-api/oauth/start.js         ← 授權入口
-api/oauth/callback.js      ← 拿 token 存起來
-lib/etsy.js                ← 共用邏輯（解析、組連結、Redis、寄信）
-.github/workflows/poll.yml ← 每 5 分鐘觸發
+Etsy 訂單（/api/run 輪詢，依 listing 三路分流，混合單全部交付）
+  ├─ LISTING_IDS（雪花球）→ 專屬連結 /?to=&from=&msg=（根目錄行為不變）
+  ├─ BIRTHDAY_LISTING_IDS（生日蛋糕卡）→ 一次性上傳連結 /birthday/upload?token=…
+  │     買家選粉金/深藍金、上傳 ≤12 張照片、錄音 → 收禮人連結 /birthday/?id=…
+  └─ CHRISTMAS_TREE_LISTING_IDS（聖誕粒子樹卡）→ 一次性上傳連結 /christmas-tree/upload?token=…
+        買家選 classic/pink/navy/snow、上傳 ≤20 張照片與逐張錄音
+        → 收禮人連結 /christmas-tree/?id=…（含 Santa 模式）
 ```
 
-## 為什麼要 Upstash
+## 路由與命名空間
 
-Vercel 的函式是無狀態的，token 與「這張單寄過了」的紀錄要有地方存。
-Upstash Redis 免費額度（每天 1 萬次指令）對這種量級完全夠用，在 Vercel 市集一鍵裝好會自動注入環境變數。
+| 卡種 | 收禮人頁 | 上傳頁 | API |
+| --- | --- | --- | --- |
+| 雪花球 | `/`（index.html，未改） | — | `/api/run`、`/api/pending`、`/api/health`、`/api/oauth/*` |
+| 生日 | `/birthday/?id=…` | `/birthday/upload?token=…` | `/api/card`、`/api/upload`、`/api/upload-file`、`/api/upload-complete`、`/api/upload-token` |
+| 聖誕樹 | `/christmas-tree/?id=…` | `/christmas-tree/upload?token=…` | `/api/tree-card`、`/api/tree-upload`、`/api/tree-upload-file`、`/api/tree-upload-complete`、`/api/tree-upload-token` |
 
-## 安裝步驟
+手動管道（Gumroad / Ko-fi / Payhip）賣家可用 `POST /api/upload-token`（生日）或
+`POST /api/tree-upload-token`（聖誕樹）帶 `x-cron-secret` 產生上傳連結貼給買家。
 
-### 1. 裝 Upstash（3 分鐘）
-Vercel 專案 → **Storage** → **Upstash Redis** → Create → 免費方案。
-裝好後在專案 **Settings → Environment Variables** 會自動出現
+Redis key 命名空間（同一 Upstash 不衝突）：
+
+- 生日：`card:{id}`、`upload:{hash}`、`upload-files:`、`upload-claim:`、
+  `upload-by-receipt:`、`upload-link:{receipt_id}`
+- 聖誕樹：以上全部加 `tree:` 前綴（`tree:card:`、`tree:upload:`、
+  `tree:upload-link:` …）
+- 共用：`etsy:token`、`done:{receipt_id}`、`pending:{receipt_id}`
+  （混合單的交付紀錄合併存同一筆，完成卡不蓋掉其他卡種的連結）
+
+`vercel.json`：`/birthday`、`/christmas-tree`（含 upload 與子路徑）與 `/api/*`
+皆 `X-Robots-Tag: noindex, nofollow`，`/api/*` 另加 `Cache-Control: private, no-store`。
+`/api/health` 回報三路 listing ID 設定與 `configured.blob` 布林（不回任何密鑰值）。
+
+## 檔案
+
+```
+index.html                     聖誕雪花球卡（與原版逐字相同）
+birthday/index.html            生日卡收禮人頁（?id= 唯讀；無 id 為示範模式）
+birthday/upload/index.html     生日卡買家一次性上傳頁
+christmas-tree/index.html      聖誕樹卡收禮人頁（?id= 唯讀；無 id 為示範模式）
+christmas-tree/upload/index.html  聖誕樹卡買家一次性上傳頁
+api/run.js                     查訂單、依 listing 三路分流、交付
+api/pending.js / health.js / oauth/*   既有（health 多回三路 listing 與 blob 布林）
+api/card.js / upload*.js       生日卡 API（路徑不變）
+api/tree-card.js / tree-upload*.js     聖誕樹卡 API（命名空間化）
+lib/etsy.js                    訂單解析、三路分流、寄信、pending 合併
+lib/birthday.js                生日卡 token、檔案驗證、Blob、卡片 metadata
+lib/tree.js                    聖誕樹卡同上（Redis key 加 tree: 前綴）
+lib/http.js                    body 讀取與通用錯誤回應
+test-local.mjs                 雪花球既有測試（8 組）
+test-birthday.mjs              生日卡測試（6 組）
+test-tree.mjs                  聖誕樹卡測試（6 組，含三路混合單）
+.github/workflows/poll.yml     每 5 分鐘呼叫 /api/run（不變）
+vercel.json                    noindex / no-store 標頭（合併）
+```
+
+preview 圖、assets 原圖、python 產生腳本等非部署檔未納入本資料夾。
+
+## 安全設計
+
+- 上傳 token：48 hex 隨機字串，Redis 只存 SHA-256 雜湊；7 天有效、用後失效；
+  完成時以 Redis `SET NX` 搶一次性完成權，併發重送只有一筆成功。
+- 卡片 id：32 hex 隨機字串，不可枚舉；卡片 metadata 保存 90 天自動過期。
+- 檔案：類型白名單（照片 jpg/png/webp；錄音 webm/ogg/m4a/mp3/wav）+ magic bytes
+  內容檢查 + 單檔 4MB 上限（避開 Vercel Function 約 4.5MB 請求上限，逐檔上傳）；
+  生日照片 ≤12 張、錄音 ≤1 段；聖誕樹照片 ≤20 張、錄音 ≤21 段（逐張 + 整體）；
+  完成時只接受該 token 實際上傳過的檔案網址，買家不能塞任意外部連結。
+- 收禮人 API 只回 to/from/msg/style/照片/錄音網址，不回 receipt_id 或買家資料；
+  錯誤一律通用代碼，不洩漏堆疊與密鑰；上傳/卡片頁皆 noindex。
+- 已知取捨：買家上傳了檔案卻沒按完成，Blob 會留下孤兒檔案（連結 7 天後失效，
+  檔案本身不會自動刪）。量大時再加清理排程；免費額度內先不處理。
+- 收禮人頁示範模式（無 id）顯示範例文字，供 listing 示範與賣家預覽；
+  正式連結一律帶 id。
+
+## 環境變數
+
+既有（雪花球已設定，不用重填）：`ETSY_KEYSTRING`、`ETSY_SHARED_SECRET`、`SHOP_ID`、
+`LISTING_IDS`、`CARD_BASE`、`REDIRECT_URI`、`RESEND_KEY`、`MAIL_FROM`、
+`SELLER_NOTIFY_EMAIL`、`MAX_AGE_MIN`、`DRY_RUN`、`CRON_SECRET`、
 `UPSTASH_REDIS_REST_URL`、`UPSTASH_REDIS_REST_TOKEN`。
 
-### 2. 推上 GitHub
-把這個資料夾的內容推到一個新 repo（根目錄就是這些檔案）。
-
-### 3. Vercel 匯入
-Vercel → Add New → Project → 選那個 repo → Framework Preset 選 **Other** → Deploy。
-部署完會得到 `https://xxx.vercel.app`。
-
-### 4. 填環境變數
-Settings → Environment Variables，逐個新增（Production + Preview 都勾）：
+合併新增（部署時才填，本文件不含任何密鑰值）：
 
 | 變數 | 值 |
 | --- | --- |
-| `ETSY_KEYSTRING` | Etsy app 的 keystring |
-| `ETSY_SHARED_SECRET` | Etsy app 的 shared secret（x-api-key 用 `keystring:shared_secret`） |
-| `SHOP_ID` | 你的數字 shop id |
-| `LISTING_IDS` | 這張卡的 listing id（多個用逗號） |
-| `CARD_BASE` | `https://xxx.vercel.app/` |
-| `REDIRECT_URI` | `https://xxx.vercel.app/api/oauth/callback` |
-| `RESEND_KEY` | Resend API key |
-| `MAIL_FROM` | `HyggePawNook <hello@你的網域>` |
-| `MAIL_SUBJECT` | `Your Christmas snow globe card is ready ❄` |
-| `SELLER_NOTIFY_EMAIL` | 賣家自己的信箱（無 buyer_email 時接收待交付通知） |
-| `MAX_AGE_MIN` | `120` |
-| `DRY_RUN` | 先填 `true` |
-| `CRON_SECRET` | 自己亂打一串長密碼 |
+| `BIRTHDAY_LISTING_IDS` | 生日卡 listing ID，兩款用逗號分隔（上架後才有） |
+| `BIRTHDAY_LISTING_STYLES` | 可選，例 `111:pink,222:navy`，依買的款式預選色系 |
+| `CHRISTMAS_TREE_LISTING_IDS` | 聖誕樹卡 listing ID，逗號分隔（上架後才有） |
+| `CHRISTMAS_TREE_LISTING_STYLES` | 可選，例 `333:classic,444:snow`，依買的款式預選色系 |
+| `BLOB_READ_WRITE_TOKEN` | Vercel 開通 Blob 後自動注入，不要手填、不要外流 |
 
-填完要 **Redeploy** 一次才會生效。
+未填 `BIRTHDAY_LISTING_IDS` / `CHRISTMAS_TREE_LISTING_IDS` 前，該路分流不會觸發，
+雪花球不受影響。
 
-### 5. Etsy app 設定
-Etsy Developers → 你的 app → 把 Redirect URI 設成
-`https://xxx.vercel.app/api/oauth/callback`，Scope 需要 `transactions_r`。
-
-### 6. 授權一次
-瀏覽器開 `https://xxx.vercel.app/api/oauth/start` → 按同意 → 看到「授權成功」。
-
-### 7. 檢查
-開 `https://xxx.vercel.app/api/health`，`authorized` 應為 `true`。
-
-### 8. 接上鬧鐘
-GitHub repo → Settings → Secrets and variables → Actions → 新增兩個：
-- `APP_URL`：`https://xxx.vercel.app`
-- `CRON_SECRET`：跟第 4 步填的一樣
-
-到 **Actions** 頁面 enable workflow，按一次 **Run workflow** 手動測。
-成功的話回應會長這樣：
-
-```json
-{ "ok": true, "processed": 1,
-  "results": [{ "receipt": "123", "link": "https://.../?to=Emily&...", "dryRun": true }] }
-```
-
-確認連結打開後卡片名字正確，把 `DRY_RUN` 改成 `"false"` 再 Redeploy，正式開跑。
-注意：dry-run 回應含專屬連結（有買家填的名字/祝福），public repo 的 Actions log 是公開的，
-測完請刪除該次 log，或把 repo 改為 private。正式跑的回應不含連結與買家 email。
-
-## 交付方式（重要，先讀）
-
-Etsy 官方規格（2026-12-16 查核）：
-- 個人化答案在 `receipt.transactions[].variations[]`：
-  `formatted_name`=問題標題、`formatted_value`=買家答案、`question_id` 非 null（或 `property_id=54`）才是個人化，
-  一般 variation（如 Size）與檔案上傳（`mime_type` 非 null）已在程式排除。
-  來源：https://www.etsy.com/openapi/generated/oas/3.0.0.json 、
-  https://developer.etsy.com/documentation/tutorials/personalization-migration/
-- `buyer_email` **未經 Etsy 逐案核准存取權時為 null**。`transactions_r` scope 本身不保證拿得到，
-  `email_r` 是讀授權者自己的 profile、不是買家 email，不要為此加 scope。
-  商業 app 需另外申請 buyer_email 存取且逐案審核；**本專案尚未申請、未核准**，不要假設拿得到。
-- Open API v3 沒有傳送 Etsy Messages 的 endpoint，無法用 API 直接私訊買家。
-
-因此預設交付流程（路徑 B，不需核准）：
-1. 系統每 5 分鐘抓新單、自動產生專屬連結，存入 Redis `pending:{receipt_id}`（90 天）。
-2. 系統用 Resend 寄通知到 `SELLER_NOTIFY_EMAIL`（賣家自己），內含可直接貼上的英文訊息與連結。
-3. 賣家把訊息貼進該訂單的 Etsy Messages 傳給買家；收禮人打開只看到完成卡片，看不到填寫欄位。
-4. 若 listing 是 made-to-order digital，可再於 Shop Manager → Orders → Complete order
-   上傳一個含連結的 TXT/PDF 完成訂單，Etsy 會寄下載通知給買家（雙保險）。
-5. 交付後查/清清單：`GET /api/pending`、`GET /api/pending?done=<receipt_id>`（帶 `x-cron-secret` header）。
-
-日後若 buyer_email 申請核准，程式會自動改走路徑 A 直接寄買家，不需改程式。
-
-Listing 文案建議（避免買家以為即時自動寄達）：
-> This is a made-to-order personalized card. After purchase, please fill in the
-> personalization fields (recipient, your message, your name). Your unique card
-> link will be sent to you via Etsy Messages within [X hours]. Please check your
-> Etsy inbox — the recipient will only see the finished card.
-
-## 重要限制
-
-- **Vercel Hobby 的 Cron 一天只能跑一次**，所以排程放在 GitHub Actions。GitHub 的 `*/5` 偶爾會延遲 1–3 分鐘，屬正常。
-- **第一次上線請維持 `DRY_RUN=true`**，避免把歷史訂單全部補寄一輪。`MAX_AGE_MIN=120` 是第二道保險。
-- **Resend 需要驗證寄件網域**，沒驗證只能寄到自己的信箱。路徑 B 只寄賣家自己，未驗證網域也能先跑；路徑 A 寄買家必須先驗證。
-- 買家若什麼都沒填，仍會收到卡片（只有預設文字），不會報錯。
-
-## 本機測試
+## 本地測試
 
 ```bash
-node test-local.mjs
+npm test   # node test-local.mjs && node test-birthday.mjs && node test-tree.mjs
 ```
 
-不需要任何金鑰，fetch 被完全替換成假資料（未預期 URL 直接 throw），不會連真實帳號或寄真信。
+全部假資料：fetch 被替換，未預期 URL 直接 throw，不連真實帳號、不寄真信、
+不上傳真檔案。涵蓋：雪花球既有 8 組、生日 6 組、聖誕樹 6 組
+（含三路混合單交付、tree: key 前綴、pending 合併、health blob 布林）。
 
-已驗證：官方 variations 三欄位解析（排除 Size/檔案上傳）、legacy personalizations 與 gift fallback、
-標題防誤判、buyer_email=null、dry-run 篩選/去重/舊單/取消單、x-api-key 格式、
-無 buyer_email 時通知賣家+存 pending 且不重複、有 buyer_email 時寄買家、未授權、401 與 pending 清單。
+## 部署前還需要 Lin瑄 決定 / 授權（不要自行進行）
+
+1. **部署授權**：把本資料夾推到 etsy-card 的 GitHub repo 並觸發 Vercel 部署，
+   需她點頭；部署後先驗證雪花球頁與既有流程正常。
+2. **Vercel Blob 開通**：在 Vercel 專案 Storage 新增 Blob store。
+   先確認當下免費額度（儲存量與流量）再開通；超額可能產生費用，開通前先問她。
+   開通後確認 `/api/health` 的 `configured.blob` 為 true。
+3. **生日卡與聖誕樹卡價格**：由她確認，不要自行定價或改價。
+4. **款式上架範圍**：生日粉金/深藍金、聖誕樹四款是否都上，由她決定。
+5. **示範影片核准**：兩張新卡的 demo 影片必須經她看過核准後才可上架（既有約定）。
+6. **正式 listing ID**：Etsy 上架後把 ID 填入 `BIRTHDAY_LISTING_IDS` /
+   `CHRISTMAS_TREE_LISTING_IDS`（與對應 STYLES），Redeploy。
+7. **端到端測試單**：部署後用手動 token 各走完一條生日與聖誕樹流程
+   （上傳照片+錄音 → 收禮人連結唯讀確認 → 賣家通知信），再開放真實訂單；
+   第一筆真實訂單陪她確認連結傳給對的人。
