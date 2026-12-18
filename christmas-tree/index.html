@@ -231,7 +231,7 @@ function drawPhotoFrameDecor(variant,sz){
  else{const cols=['#ffcf4d','#ff7aa8','#7ae0ff','#8ee6a0','#c9a7ff'];cols.forEach((c,i)=>baubleIcon(-sz*.32+i*sz*.16,by,sz*.045,c));miniStarIcon(lx,0,sz*.035);miniStarIcon(rx,0,sz*.035)}
 }
 function draw(now){
- requestAnimationFrame(draw);if($('inside').classList.contains('hidden'))return;
+ requestAnimationFrame(draw);if(santaSpeaking)return;if($('inside').classList.contains('hidden'))return;
  if(!W)resize();ctx.clearRect(0,0,W,H);const P=STYLES[style];
  // bokeh background
  for(const b of bokeh){const tw=0.7+0.3*Math.sin(now/1400+b.ph);const g=ctx.createRadialGradient(b.x*W,b.y*H,0,b.x*W,b.y*H,b.r);g.addColorStop(0,P.glow+(b.a*tw)+')');g.addColorStop(1,P.glow+'0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x*W,b.y*H,b.r,0,6.29);ctx.fill()}
@@ -373,7 +373,7 @@ $('viewerClose').onclick=()=>{stopRecording();$('viewer').classList.add('hidden'
 const sc=$('snow'),sctx=sc.getContext('2d');let flakes=[];
 function snowResize(){sc.width=innerWidth;sc.height=innerHeight;flakes=Array.from({length:130},()=>({x:Math.random()*sc.width,y:Math.random()*sc.height,r:0.8+Math.random()*2.4,v:0.35+Math.random()*0.9,ph:Math.random()*6.28}))}
 snowResize();addEventListener('resize',snowResize);
-(function snowDraw(now){requestAnimationFrame(snowDraw);sctx.clearRect(0,0,sc.width,sc.height);if(!snowOn)return;sctx.fillStyle='rgba(255,255,255,.88)';
+(function snowDraw(now){requestAnimationFrame(snowDraw);sctx.clearRect(0,0,sc.width,sc.height);if(santaSpeaking||!snowOn)return;sctx.fillStyle='rgba(255,255,255,.88)';
  for(const f of flakes){f.y+=f.v;f.x+=Math.sin(now/900+f.ph)*0.35;if(f.y>sc.height+4){f.y=-4;f.x=Math.random()*sc.width}sctx.beginPath();sctx.arc(f.x,f.y,f.r,0,6.29);sctx.fill()}})(0);
 $('snowBtn').onclick=()=>{snowOn=!snowOn;$('snowBtn').textContent=snowOn?'❄ Snow: On':'❄ Snow: Off';$('snowBtn').setAttribute('aria-pressed',snowOn)};
 addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(a&&Math.abs(a.x)+Math.abs(a.y)+Math.abs(a.z)>42)burst(2)});
@@ -433,8 +433,8 @@ function formatSantaNames(names){if(names.length<2)return names[0]||'friend';if(
 function santaName(){return formatSantaNames(santaNames())}
 $('santaName').addEventListener('input',()=>{if(demo)$('subtitle').textContent='Merry Christmas! Tap play, '+santaName()+'!'});
 $('santaBtn').onclick=()=>{$('santa').classList.remove('hidden');$('subtitle').textContent='Merry Christmas! Tap play, '+santaName()+'!'};
-let santaSession=0,santaDucked=false,santaTimer=null;
-function stopSanta(){santaSession++;if(santaTimer){clearInterval(santaTimer);santaTimer=null}if(window.speechSynthesis)speechSynthesis.cancel();$('santaImg').classList.remove('speaking');if(santaDucked){santaDucked=false;unduckMusic()}}
+let santaSession=0,santaDucked=false,santaTimer=null,santaSpeaking=false,santaWatch=null;
+function stopSanta(){santaSession++;santaSpeaking=false;if(santaWatch){clearInterval(santaWatch);santaWatch=null}if(santaTimer){clearInterval(santaTimer);santaTimer=null}if(window.speechSynthesis)speechSynthesis.cancel();$('santaImg').classList.remove('speaking');if(santaDucked){santaDucked=false;unduckMusic()}}
 $('santaClose').onclick=()=>{stopSanta();$('santa').classList.add('hidden')};
 function santaVoice(){
  const vs=speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang));
@@ -459,8 +459,10 @@ $('santaPlay').onclick=()=>{
  const my=++santaSession;
  if(window.speechSynthesis)speechSynthesis.cancel();
  if(!santaDucked){duckMusic();santaDucked=true}
+ santaSpeaking=true;
+ if(window.speechSynthesis){if(santaWatch)clearInterval(santaWatch);santaWatch=setInterval(()=>{if(speechSynthesis.speaking&&!speechSynthesis.paused)speechSynthesis.resume()},250)}
  $('santaImg').classList.add('speaking');
- const finish=()=>{if(my!==santaSession)return;$('santaImg').classList.remove('speaking');if(santaDucked){santaDucked=false;unduckMusic()}};
+ const finish=()=>{if(my!==santaSession)return;santaSpeaking=false;if(santaWatch){clearInterval(santaWatch);santaWatch=null}$('santaImg').classList.remove('speaking');if(santaDucked){santaDucked=false;unduckMusic()}};
  if(!('speechSynthesis' in window)){santaTimer=setInterval(()=>{if(my!==santaSession){clearInterval(santaTimer);santaTimer=null;return}i++;if(i>=lines.length){clearInterval(santaTimer);santaTimer=null;finish();return}show()},2600);return}
  const speak=()=>{if(my!==santaSession)return;if(i>=lines.length){finish();return}show();const u=new SpeechSynthesisUtterance(lines[i]);
   const v=santaVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
