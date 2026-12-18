@@ -464,7 +464,7 @@ $('santaPlay').onclick=()=>{
  if(!('speechSynthesis' in window)){santaTimer=setInterval(()=>{if(my!==santaSession){clearInterval(santaTimer);santaTimer=null;return}i++;if(i>=lines.length){clearInterval(santaTimer);santaTimer=null;finish();return}show()},2600);return}
  const speak=()=>{if(my!==santaSession)return;if(i>=lines.length){finish();return}show();const u=new SpeechSynthesisUtterance(lines[i]);
   const v=santaVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
-  u.pitch=0.88;u.rate=0.92;u.volume=1;
+  u.pitch=0.95;u.rate=0.95;u.volume=1;
   const next=()=>{if(my!==santaSession)return;i++;setTimeout(speak,450)};
   u.onend=next;u.onerror=next;speechSynthesis.speak(u)};
  // voices may load async; wait briefly for voiceschanged if list is empty
