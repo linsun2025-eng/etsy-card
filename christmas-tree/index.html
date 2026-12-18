@@ -124,7 +124,7 @@ body[data-style=snow] #treePanel{background:radial-gradient(90% 70% at 50% 38%,#
 </div></div>
 <div class="toolbar">
 <button class="btn primary" id="musicBtn">▶ Play music</button>
-<button class="btn" id="lightBtn">✨ Tree is lit</button>
+<button class="btn" id="lightBtn">✨ Lights: On</button>
 <button class="btn" id="fireworksBtn" aria-pressed="false">🎆 Fireworks: Off</button>
 <button class="btn" id="snowBtn" aria-pressed="true">❄ Snow: On</button>
 <button class="btn" id="santaBtn">🎅 Santa mode</button><button class="btn" id="fullBtn">⛶ Full screen</button><button class="btn" id="closeBtn">Close card</button>
@@ -320,7 +320,7 @@ function draw(now){
 }
 requestAnimationFrame(draw);
 function burst(n=3){for(let i=0;i<n;i++)bursts.push({x:W*(0.25+Math.random()*0.5),y:H*(0.16+Math.random()*0.3),t0:performance.now()+i*220})}
-function lightTree(){if(!lit){lit=true;$('lightBtn').textContent='✨ Tree is lit';burst(4);toast('Merry Christmas!')}else burst(2)}
+function lightTree(){lit=!lit;$('lightBtn').textContent=lit?'✨ Lights: On':'✨ Lights: Off';if(lit)toast('Merry Christmas!')}
 $('lightBtn').onclick=lightTree;
 let fireworksOn=false,fireworksTimer=null;
 function setFireworks(on){
@@ -419,9 +419,9 @@ $('lightBtn').addEventListener('dblclick',async()=>{
   const ac=new AudioContext(),src=ac.createMediaStreamSource(micStream),an=ac.createAnalyser();an.fftSize=512;src.connect(an);
   const buf=new Uint8Array(an.frequencyBinCount);const t0=Date.now();
   (function check(){an.getByteFrequencyData(buf);const avg=buf.reduce((a,b)=>a+b,0)/buf.length;
-   if(avg>42){lightTree();micStream.getTracks().forEach(t=>t.stop());ac.close();return}
+   if(avg>42){if(!lit)lightTree();micStream.getTracks().forEach(t=>t.stop());ac.close();return}
    if(Date.now()-t0<12000)requestAnimationFrame(check);else{micStream.getTracks().forEach(t=>t.stop());ac.close()}})();
- }catch(e){toast('Microphone unavailable — tap Light the tree')}
+ }catch(e){toast('Microphone unavailable — tap the Lights button')}
 });
 
 /* Santa TV mode */
@@ -472,5 +472,5 @@ $('santaPlay').onclick=()=>{
   speechSynthesis.addEventListener('voiceschanged',go,{once:true});setTimeout(go,600)}
  else speak();
 };
-load().then(()=>{if(q.get('open')){$('cover').classList.add('hidden');$('inside').classList.remove('hidden');resize();lit=true;$('lightBtn').textContent='✨ Tree is lit'}if(q.get('santa')){$('santa').classList.remove('hidden');$('subtitle').textContent='Merry Christmas, '+santaName()+'!'}});
+load().then(()=>{if(q.get('open')){$('cover').classList.add('hidden');$('inside').classList.remove('hidden');resize();lit=true;$('lightBtn').textContent='✨ Lights: On'}if(q.get('santa')){$('santa').classList.remove('hidden');$('subtitle').textContent='Merry Christmas, '+santaName()+'!'}});
 </script></body></html>
