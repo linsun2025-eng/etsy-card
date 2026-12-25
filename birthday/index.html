@@ -97,6 +97,52 @@ body.candles-out #cakePage:after{opacity:0}
 @keyframes candleGlow{from{opacity:.78;scale:.97}to{opacity:1;scale:1.04}}
 #rotateHint{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;background:rgba(24,10,22,.55);border:1px solid rgba(232,196,118,.45);color:#ffe9c9;border-radius:999px;padding:5px 13px;font-size:11.5px;letter-spacing:.05em;pointer-events:none;opacity:0;transition:opacity .5s;white-space:nowrap}body.opened #rotateHint{opacity:1;animation:rotateFade 1.2s ease 6s forwards}@keyframes rotateFade{to{opacity:0}}@media(min-aspect-ratio:1/1){#rotateHint{display:none}}@media(max-aspect-ratio:1/1){#spread{top:46%;bottom:auto;height:min(72vw,540px);transform:translateY(-50%) scale(.965);padding:10px 10px 10px}body.opened #spread{transform:translateY(-50%)}#letterTitle{font-size:clamp(23px,6.4vw,40px)}#letterTo,#letterFrom{font-size:clamp(18px,5vw,30px)}#letterMsg{font-size:clamp(12px,3.3vw,17px)}#letterDecor{margin-top:8px}}
 </style>
+<style id="v3style">
+/* ===== v3.0: 36 款選封面 + 封面動畫引擎 ===== */
+#coverFx{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;display:none}
+body.design-cover #coverFx{display:block}
+#coverArt{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:min(76vw,44vh,380px);aspect-ratio:1/1;z-index:1;display:none;pointer-events:none}
+body.design-cover #coverArt{display:block}
+body.design-cover #coverPhoto{filter:blur(26px) brightness(.58) saturate(1.25);transform:scale(1.18)}
+#coverHalo{position:absolute;inset:-16px;border-radius:50%;background:conic-gradient(from 0deg,rgba(243,214,139,0),rgba(243,214,139,.55),rgba(255,158,199,.35),rgba(243,214,139,0),rgba(122,224,255,.3),rgba(243,214,139,0));animation:v3spin 26s linear infinite;filter:blur(6px);opacity:.85}
+@keyframes v3spin{to{transform:rotate(360deg)}}
+#coverMedallion{position:absolute;inset:0;border-radius:50%;animation:v3float 6s ease-in-out infinite;will-change:transform}
+#coverMedallion img{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover;box-shadow:0 22px 55px rgba(0,0,0,.55),0 0 0 3px rgba(243,214,139,.85),0 0 44px rgba(243,214,139,.35)}
+@keyframes v3float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-9px) scale(1.025)}}
+#coverShine{position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,rgba(255,255,255,0) 32%,rgba(255,255,255,.38) 48%,rgba(255,255,255,0) 62%);background-size:260% 260%;background-position:130% 0;mix-blend-mode:screen;animation:v3shine 5.6s ease-in-out infinite;pointer-events:none}
+@keyframes v3shine{0%,18%{background-position:130% 0}55%,100%{background-position:-40% 0}}
+#candleGlow{position:absolute;inset:0;pointer-events:none}
+#candleGlow i{position:absolute;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,130,.85) 0%,rgba(255,170,80,.35) 45%,rgba(255,150,60,0) 72%);mix-blend-mode:screen;transform:translate(-50%,-50%);animation:candleGlow 1.6s ease-in-out infinite alternate}
+#candleGlow i:nth-child(1){left:50%;top:36%}
+#candleGlow i:nth-child(2){left:35%;top:45%;animation-duration:1.9s;animation-delay:.3s;width:30px;height:30px}
+#candleGlow i:nth-child(3){left:65%;top:45%;animation-duration:1.4s;animation-delay:.6s;width:30px;height:30px}
+.v3spark{position:absolute;line-height:1;text-shadow:0 0 8px rgba(243,214,139,.9);animation:v3twinkle ease-in-out infinite}
+@keyframes v3twinkle{0%,100%{opacity:.05;transform:scale(.5) rotate(0deg)}50%{opacity:1;transform:scale(1.15) rotate(35deg)}}
+.v3balloon{position:absolute;bottom:-16%;width:26px;height:34px;border-radius:50% 50% 50% 50%/55% 55% 45% 45%;opacity:.85;animation:v3rise linear infinite}
+.v3balloon::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:30px;background:rgba(255,255,255,.5)}
+@keyframes v3rise{0%{transform:translate(0,0) rotate(-3deg)}50%{transform:translate(10px,-62vh) rotate(3deg)}100%{transform:translate(-6px,-120vh) rotate(-2deg)}}
+.v3confetti{position:absolute;top:-4%;width:6px;height:10px;border-radius:2px;opacity:.7;animation:v3fall linear infinite}
+@keyframes v3fall{0%{transform:translateY(-4vh) rotate(0deg)}100%{transform:translateY(108vh) rotate(660deg)}}
+#coverPickBtn{display:none;position:relative;z-index:3;margin-top:10px;background:rgba(24,10,22,.55);border:1px solid rgba(243,214,139,.7);color:#ffe9c9;border-radius:999px;padding:8px 16px;font-size:13px;letter-spacing:.04em;cursor:pointer}
+body.edit-mode #coverPickBtn{display:inline-block}
+#coverPicker{position:fixed;left:0;right:0;bottom:0;z-index:80;background:linear-gradient(180deg,#2b1030,#180a20);border-top:1px solid rgba(243,214,139,.5);border-radius:22px 22px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.6);transform:translateY(106%);transition:transform .45s cubic-bezier(.22,.8,.24,1);max-height:80vh;display:flex;flex-direction:column;color:#fff6e3}
+#coverPicker.open{transform:translateY(0)}
+#cpHead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 8px;font-size:16px;letter-spacing:.05em;font-family:Georgia,serif}
+#cpClose{background:rgba(255,255,255,.12);border:1px solid rgba(243,214,139,.5);color:#ffe9c9;width:32px;height:32px;border-radius:50%;font-size:14px;cursor:pointer;line-height:1}
+#cpBody{overflow-y:auto;padding:4px 14px 14px}
+.cpGroup{margin:12px 2px 8px;color:#f3d68b;font-size:13px;letter-spacing:.18em;font-family:Georgia,serif}
+.cpGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(min-width:700px){.cpGrid{grid-template-columns:repeat(6,1fr)}}
+.cpItem{position:relative;border:2px solid transparent;border-radius:14px;overflow:hidden;cursor:pointer;padding:0;background:none;line-height:0;font-family:inherit}
+.cpItem img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.cpItem .cpTag{position:absolute;left:0;right:0;bottom:0;font-size:10.5px;line-height:1.5;color:#fff6e3;background:linear-gradient(180deg,transparent,rgba(10,4,14,.8));padding:10px 4px 3px;text-align:center;letter-spacing:.03em}
+.cpItem.sel{border-color:#f3d68b;box-shadow:0 0 0 2px rgba(243,214,139,.45),0 6px 18px rgba(0,0,0,.45)}
+.cpItem.sel::after{content:"✓";position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:#f3d68b;color:#4a1030;font-size:12px;line-height:20px;text-align:center;font-weight:bold;z-index:2}
+.cpClassic{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1/1;background:linear-gradient(140deg,#7a3558,#0a1830);color:#ffe9c9;font-size:12px;line-height:1.5;text-align:center;padding:6px;box-sizing:border-box}
+#cpFoot{padding:10px 18px calc(12px + env(safe-area-inset-bottom));font-size:12px;color:rgba(255,246,227,.75);border-top:1px solid rgba(243,214,139,.25);font-family:Georgia,serif}
+@media (prefers-reduced-motion: reduce){#coverMedallion,#coverHalo,#coverShine,.v3spark,.v3balloon,.v3confetti,#candleGlow i{animation:none!important}}
+</style>
+
 </head>
 <body>
 <div id="scene">
@@ -114,6 +160,12 @@ body.candles-out #cakePage:after{opacity:0}
   <section id="cover" role="button" tabindex="0" aria-label="Open the birthday card">
     <img id="coverPhoto" alt="Er Er the cream poodle and Mo Mo the grey Maine Coon">
     <div id="coverShade"></div><div id="coverFrame"></div>
+    <div id="coverFx" aria-hidden="true"></div>
+    <div id="coverArt" aria-hidden="true">
+      <div id="coverHalo"></div>
+      <div id="coverMedallion"><img id="coverDesign" alt=""><div id="coverShine"></div><div id="candleGlow"><i></i><i></i><i></i></div></div>
+    </div>
+
     <h1>Happy Birthday</h1>
     <div id="coverFor"></div>
     <div id="coverRule" aria-hidden="true">✦ ✿ ✦</div>
@@ -121,6 +173,7 @@ body.candles-out #cakePage:after{opacity:0}
     <div id="coverNames"></div>
     <button id="openBtn" class="primary" type="button">Tap to open your card ♪</button>
     <div id="styleDots" aria-label="Choose card style"><button id="dotPink" type="button" aria-label="Pink and gold"></button><button id="dotNavy" type="button" aria-label="Navy and gold"></button></div>
+    <button id="coverPickBtn" type="button">🎨 Choose cover design</button>
   </section>
   <div id="heroBg"></div>
   <div id="heroWrap"><img id="hero" alt="Birthday cake with Er Er the poodle and Mo Mo the Maine Coon"><div class="flame"></div><div class="flame"></div><div class="flame"></div></div>
@@ -155,6 +208,17 @@ body.candles-out #cakePage:after{opacity:0}
 
 
 <div id="toast"></div>
+<div id="coverPicker" role="dialog" aria-label="Choose a cover design">
+  <div id="cpHead"><span>Choose your cover 🎂</span><button id="cpClose" type="button" aria-label="Close">✕</button></div>
+  <div id="cpBody">
+    <div class="cpGroup">CARTOON</div>
+    <div class="cpGrid" id="cpCartoon"></div>
+    <div class="cpGroup">PREMIUM</div>
+    <div class="cpGrid" id="cpPremium"></div>
+  </div>
+  <div id="cpFoot">Tap a design to preview it — your pick is saved in the page link (cover=…). Recipients only see the finished card.</div>
+</div>
+
 
 <script>
 "use strict";
@@ -566,6 +630,7 @@ async function loadCard(){
     styleKey=c.style==="navy" ? "navy" : "pink";
     state.to=c.to||""; state.from=c.from||""; state.msg=c.msg||"";
     applyStyle(); applyThemeClasses(); buildParticles(); renderText();
+    if(c.cover && window.applyCoverDesign) applyCoverDesign(c.cover,false);
     (c.photos||[]).forEach(ph=>addPhotoBubble(ph.url, ph.voiceUrl));
     setVoice(c.voiceUrl);
   }catch(e){
@@ -576,6 +641,7 @@ async function loadCard(){
 }
 /* ============ v3 開卡 / 合卡 ============ */
 function openCard(){
+  if(document.body.classList.contains("picker-open")) return;
   if(document.body.classList.contains("opened")) return;
   document.body.classList.add("opened");
   startMusicOnce(); launchFireworks(5);
@@ -596,5 +662,114 @@ function toast(text){
 }
 resize();
 </script>
+<script id="v3script">
+/* ===== v3.0: 36 款選封面 + 封面動畫引擎（同一套引擎疊加所有款式） ===== */
+(function(){
+  "use strict";
+  var DESIGNS=[], i, n;
+  for(i=1;i<=18;i++){ n=(i<10?"0":"")+i; DESIGNS.push({key:"cartoon-"+n, group:"cartoon", label:"Cartoon "+i, src:"designs/cartoon-"+n+".png", thumb:"designs/thumbs/cartoon-"+n+".jpg"}); }
+  for(i=1;i<=18;i++){ n=(i<10?"0":"")+i; DESIGNS.push({key:"premium-"+n, group:"premium", label:"Premium "+i, src:"designs/premium-"+n+".png", thumb:"designs/thumbs/premium-"+n+".jpg"}); }
+  var EDIT_MODE = params.get("edit")==="1" || !params.has("id");
+  if(EDIT_MODE) document.body.classList.add("edit-mode");
+  var coverKey = params.get("cover") || "";
+  var designImg = $("coverDesign"), fx = $("coverFx"), picker = $("coverPicker");
+
+  function findDesign(k){ for(var j=0;j<DESIGNS.length;j++) if(DESIGNS[j].key===k) return DESIGNS[j]; return null; }
+  function syncUrl(){
+    try{
+      var u=new URL(location.href);
+      if(coverKey) u.searchParams.set("cover",coverKey); else u.searchParams.delete("cover");
+      history.replaceState(null,"",u.toString());
+    }catch(e){}
+  }
+  function markSel(){
+    document.querySelectorAll(".cpItem").forEach(function(el){
+      var k=el.getAttribute("data-key");
+      el.classList.toggle("sel", coverKey ? k===coverKey : k==="");
+    });
+  }
+  window.applyCoverDesign = function(key, updateUrl){
+    var d = findDesign(key);
+    if(!d){
+      coverKey=""; document.body.classList.remove("design-cover"); markSel();
+      designImg.removeAttribute("src");
+      try{ applyStyle(); }catch(e){} /* 把模糊背景 coverPhoto 還原成經典封面圖，避免殘留設計圖 */
+      if(updateUrl){ syncUrl(); toast("Original cover restored"); }
+      return;
+    }
+    coverKey = key;
+    designImg.src = d.src;
+    $("coverPhoto").src = d.src; /* 同圖做模糊背景 */
+    document.body.classList.add("design-cover");
+    markSel();
+    if(updateUrl){ syncUrl(); toast("Cover design applied ✓"); }
+  };
+
+  /* ---- 選款面板 ---- */
+  function tile(d){
+    var b=document.createElement("button");
+    b.type="button"; b.className="cpItem"; b.setAttribute("data-key", d ? d.key : "");
+    if(d) b.innerHTML = "<img loading='lazy' src='"+d.thumb+"' alt='"+d.label+"'><span class='cpTag'>"+d.label+"</span>";
+    else b.innerHTML = "<span class='cpClassic'>Classic<br>Original cover</span>";
+    b.addEventListener("click", function(){ applyCoverDesign(d ? d.key : "", true); });
+    return b;
+  }
+  function buildPicker(){
+    var cg=$("cpCartoon"), pg=$("cpPremium");
+    if(!cg || !pg) return;
+    cg.appendChild(tile(null));
+    DESIGNS.forEach(function(d){ (d.group==="cartoon" ? cg : pg).appendChild(tile(d)); });
+    markSel();
+  }
+  function setPicker(open){
+    picker.classList.toggle("open", open);
+    document.body.classList.toggle("picker-open", open);
+  }
+  var pickBtn=$("coverPickBtn");
+  if(pickBtn) pickBtn.addEventListener("click", function(e){ e.stopPropagation(); setPicker(true); });
+  $("cpClose").addEventListener("click", function(){ setPicker(false); });
+
+  /* ---- 動畫 FX：星星亮粉 / 氣球 / 彩帶 ---- */
+  function buildFx(){
+    if(!fx) return;
+    var colors=["#f3d68b","#ffd76a","#ff9ec7","#fff3d0","#7ae0ff"], k, s;
+    for(k=0;k<22;k++){
+      s=document.createElement("span"); s.className="v3spark"; s.textContent="✦";
+      s.style.left=(Math.random()*96)+"%"; s.style.top=(Math.random()*94)+"%";
+      s.style.fontSize=(7+Math.random()*10)+"px"; s.style.color=colors[k%colors.length];
+      s.style.animationDuration=(1.6+Math.random()*2.2)+"s"; s.style.animationDelay=(-Math.random()*3)+"s";
+      fx.appendChild(s);
+    }
+    var bcolors=["#ff8fa3","#f3d68b","#7ae0ff","#c39bff"];
+    for(k=0;k<4;k++){
+      s=document.createElement("span"); s.className="v3balloon";
+      s.style.left=(k%2 ? 88+Math.random()*6 : 3+Math.random()*5)+"%";
+      s.style.background="radial-gradient(circle at 32% 30%, rgba(255,255,255,.8), "+bcolors[k]+" 58%)";
+      s.style.animationDuration=(13+k*2.7)+"s"; s.style.animationDelay=(-k*4.5)+"s";
+      fx.appendChild(s);
+    }
+    for(k=0;k<10;k++){
+      s=document.createElement("span"); s.className="v3confetti";
+      s.style.left=(4+Math.random()*92)+"%"; s.style.background=colors[(k+2)%colors.length];
+      s.style.animationDuration=(9+Math.random()*6)+"s"; s.style.animationDelay=(-Math.random()*10)+"s";
+      fx.appendChild(s);
+    }
+  }
+
+  /* 粉金/深藍金切換會重設 coverPhoto，切回後把設計圖背景補回來 */
+  ["dotPink","dotNavy"].forEach(function(id){
+    var el=$(id);
+    if(el) el.addEventListener("click", function(){
+      setTimeout(function(){ if(coverKey){ var d=findDesign(coverKey); if(d) $("coverPhoto").src=d.src; } }, 0);
+    });
+  });
+
+  buildPicker();
+  buildFx();
+  if(coverKey) applyCoverDesign(coverKey, false);
+  if(EDIT_MODE && params.get("picker")==="1") setPicker(true);
+})();
+</script>
+
 </body>
 </html>
