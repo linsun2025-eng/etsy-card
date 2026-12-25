@@ -22,6 +22,14 @@
   input[type=text],textarea{width:100%;padding:11px 12px;border-radius:11px;border:1px solid rgba(232,196,118,.35);background:rgba(0,0,0,.28);color:#fff;font-size:15.5px}
   textarea{resize:vertical;min-height:74px}
   .count{font-size:11.5px;color:rgba(255,233,201,.5);text-align:right;margin-top:3px}
+  .covers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .cover-tile{border:2px solid rgba(232,196,118,.25);border-radius:14px;padding:6px;cursor:pointer;text-align:center;background:rgba(0,0,0,.2)}
+  .cover-tile.selected{border-color:#e8c476;box-shadow:0 0 0 2px rgba(232,196,118,.35),0 8px 24px rgba(0,0,0,.4)}
+  .cover-tile img{width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;display:block;background:rgba(255,244,220,.08)}
+  .cover-tile .classic-art{width:100%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;background:radial-gradient(ellipse at 50% 35%,#7a2b57,#2a0f22)}
+  body.navy .cover-tile .classic-art{background:radial-gradient(ellipse at 50% 35%,#1d3f73,#071426)}
+  .cover-tile span{display:block;font-size:11px;color:#ffe9c9;margin-top:5px;line-height:1.3}
+  .cover-group{font-size:12px;letter-spacing:.14em;color:rgba(255,233,201,.6);margin:14px 0 8px}
   .styles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .style-card{border:2px solid rgba(232,196,118,.3);border-radius:14px;padding:10px;cursor:pointer;text-align:center;background:rgba(0,0,0,.2)}
   .style-card.selected{border-color:#e8c476;box-shadow:0 0 0 2px rgba(232,196,118,.35),0 8px 24px rgba(0,0,0,.4)}
@@ -52,7 +60,7 @@
 <main>
   <p class="brand">HYGGEPAWNOOK</p>
   <h1>Make your birthday card</h1>
-  <p class="sub">Add your words, up to 12 photos and a voice blessing.<br>
+  <p class="sub">Pick a cover, add your words, up to 12 photos and a voice blessing.<br>
   We will turn them into a private birthday cake card link you can send.</p>
 
   <div id="fatal">
@@ -75,7 +83,13 @@
     </section>
 
     <section>
-      <h2><span class="step">2</span>Your words</h2>
+      <h2><span class="step">2</span>Choose a cover design</h2>
+      <div id="coverPicker"></div>
+      <p class="hint">Thirty-six designs starring Er Er &amp; Mo Mo — or keep the classic cake cover. Your pick becomes the animated cover of the card. The recipient only sees the finished card, never this page.</p>
+    </section>
+
+    <section>
+      <h2><span class="step">3</span>Your words</h2>
       <label for="to">To (their name)</label>
       <input type="text" id="to" maxlength="36" autocomplete="off" placeholder="Emma">
       <label for="msg">Your message</label>
@@ -86,7 +100,7 @@
     </section>
 
     <section>
-      <h2><span class="step">3</span>Photo bubbles <span style="color:rgba(255,233,201,.55);font-weight:400">(optional, up to 12)</span></h2>
+      <h2><span class="step">4</span>Photo bubbles <span style="color:rgba(255,233,201,.55);font-weight:400">(optional, up to 12)</span></h2>
       <button type="button" id="photoBtn">＋ Add photos</button>
       <input type="file" id="photoInput" accept="image/*" multiple>
       <div id="thumbs"></div>
@@ -94,7 +108,7 @@
     </section>
 
     <section>
-      <h2><span class="step">4</span>Voice blessing <span style="color:rgba(255,233,201,.55);font-weight:400">(optional)</span></h2>
+      <h2><span class="step">5</span>Voice blessing <span style="color:rgba(255,233,201,.55);font-weight:400">(optional)</span></h2>
       <div class="row" style="margin-top:0">
         <button type="button" id="recBtn">● Record (up to 60 seconds)</button>
         <button type="button" id="voiceFileBtn">Upload an audio file</button>
@@ -127,6 +141,7 @@ const $ = id => document.getElementById(id);
 const token = new URLSearchParams(location.search).get("token") || "";
 const MAX_PHOTOS = 12, MAX_VOICE_BYTES = 4 * 1024 * 1024;
 let style = "pink";
+let cover = "";           // "" = classic cover; otherwise cartoon-XX / premium-XX
 const photos = [];        // {blob, url, uploadedUrl}
 let voice = null;         // {blob, uploadedUrl}
 let submitting = false;
@@ -152,6 +167,66 @@ document.querySelectorAll(".style-card").forEach(card => {
   card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickStyle(card.dataset.style); } });
 });
 $("msg").addEventListener("input", () => { $("msgCount").textContent = $("msg").value.length; });
+
+/* ---- cover picker: Classic + 36 designs (thumbs served from /birthday/designs) ---- */
+(function buildCoverPicker() {
+  const wrap = $("coverPicker");
+  if (!wrap) return;
+  const designs = [];
+  for (let i = 1; i <= 18; i++) { const n = String(i).padStart(2, "0"); designs.push({ key: "cartoon-" + n, label: "Cartoon " + i }); }
+  for (let i = 1; i <= 18; i++) { const n = String(i).padStart(2, "0"); designs.push({ key: "premium-" + n, label: "Premium " + i }); }
+  function markSel() {
+    wrap.querySelectorAll(".cover-tile").forEach(t => {
+      const on = t.dataset.cover === cover;
+      t.classList.toggle("selected", on);
+      t.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
+  function tile(key, label, group) {
+    const d = document.createElement("div");
+    d.className = "cover-tile" + (key === cover ? " selected" : "");
+    d.dataset.cover = key;
+    d.setAttribute("role", "radio");
+    d.setAttribute("aria-checked", key === cover ? "true" : "false");
+    d.tabIndex = 0;
+    if (key) {
+      const img = document.createElement("img");
+      img.src = "/birthday/designs/thumbs/" + key + ".jpg";
+      img.alt = label + " cover";
+      img.loading = "lazy";
+      d.appendChild(img);
+    } else {
+      const art = document.createElement("div");
+      art.className = "classic-art";
+      art.textContent = "🎂";
+      d.appendChild(art);
+    }
+    const span = document.createElement("span");
+    span.textContent = label;
+    d.appendChild(span);
+    d.addEventListener("click", () => { cover = key; markSel(); });
+    d.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cover = key; markSel(); } });
+    group.appendChild(d);
+  }
+  function groupTiles(title, list) {
+    const h = document.createElement("div");
+    h.className = "cover-group";
+    h.textContent = title;
+    wrap.appendChild(h);
+    const grid = document.createElement("div");
+    grid.className = "covers";
+    grid.setAttribute("role", "radiogroup");
+    wrap.appendChild(grid);
+    list.forEach(d => tile(d.key, d.label, grid));
+  }
+  const classicGrid = document.createElement("div");
+  classicGrid.className = "covers";
+  classicGrid.setAttribute("role", "radiogroup");
+  wrap.appendChild(classicGrid);
+  tile("", "Classic cover", classicGrid);
+  groupTiles("CARTOON", designs.slice(0, 18));
+  groupTiles("PREMIUM", designs.slice(18));
+})();
 
 /* ---- token check + prefill ---- */
 (async () => {
@@ -311,6 +386,7 @@ $("form").addEventListener("submit", async e => {
         from: $("from").value.trim(),
         msg: $("msg").value.trim(),
         style,
+        cover,
         photos: photos.map(p => p.uploadedUrl),
         voiceUrl: voice ? voice.uploadedUrl : null,
       }),
