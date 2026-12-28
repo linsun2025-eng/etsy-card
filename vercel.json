@@ -56,6 +56,33 @@
       ]
     },
     {
+      "source": "/new-year",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/new-year/upload",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/new-year/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/api/(.*)",
       "headers": [
         {
@@ -109,6 +136,22 @@
     {
       "source": "/api/tree-upload-token",
       "destination": "/api/tree-api?action=upload-token"
+    },
+    {
+      "source": "/api/newyear-card",
+      "destination": "/api/newyear-api?action=card"
+    },
+    {
+      "source": "/api/newyear-upload",
+      "destination": "/api/newyear-api?action=upload"
+    },
+    {
+      "source": "/api/newyear-upload-complete",
+      "destination": "/api/newyear-api?action=upload-complete"
+    },
+    {
+      "source": "/api/newyear-upload-token",
+      "destination": "/api/newyear-api?action=upload-token"
     }
   ]
 }
