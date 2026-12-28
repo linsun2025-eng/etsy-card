@@ -12,13 +12,15 @@
 Vercel Blob 存買家照片/錄音（只寫了程式介面，未開通）。
 
 ```
-Etsy 訂單（/api/run 輪詢，依 listing 三路分流，混合單全部交付）
+Etsy 訂單（/api/run 輪詢，依 listing 四路分流，混合單全部交付）
   ├─ LISTING_IDS（雪花球）→ 專屬連結 /?to=&from=&msg=（根目錄行為不變）
   ├─ BIRTHDAY_LISTING_IDS（生日蛋糕卡）→ 一次性上傳連結 /birthday/upload?token=…
   │     買家選粉金/深藍金、上傳 ≤12 張照片、錄音 → 收禮人連結 /birthday/?id=…
-  └─ CHRISTMAS_TREE_LISTING_IDS（聖誕粒子樹卡）→ 一次性上傳連結 /christmas-tree/upload?token=…
-        買家選 classic/pink/navy/snow、上傳 ≤20 張照片與逐張錄音
-        → 收禮人連結 /christmas-tree/?id=…（含 Santa 模式）
+  ├─ CHRISTMAS_TREE_LISTING_IDS（聖誕粒子樹卡）→ 一次性上傳連結 /christmas-tree/upload?token=…
+  │     買家選 classic/pink/navy/snow、上傳 ≤20 張照片與逐張錄音
+  │     → 收禮人連結 /christmas-tree/?id=…（含 Santa 模式）
+  └─ NEWYEAR_LISTING_IDS（新年卡，4650009900）→ 一次性填寫連結 /new-year/upload?token=…
+        買家只填 To/From/Message（無照片/錄音）→ 收禮人連結 /new-year/?id=…
 ```
 
 ## 路由與命名空間
@@ -28,9 +30,11 @@ Etsy 訂單（/api/run 輪詢，依 listing 三路分流，混合單全部交付
 | 雪花球 | `/`（index.html，未改） | — | `/api/run`、`/api/pending`、`/api/health`、`/api/oauth/*` |
 | 生日 | `/birthday/?id=…` | `/birthday/upload?token=…` | `/api/card`、`/api/upload`、`/api/upload-file`、`/api/upload-complete`、`/api/upload-token` |
 | 聖誕樹 | `/christmas-tree/?id=…` | `/christmas-tree/upload?token=…` | `/api/tree-card`、`/api/tree-upload`、`/api/tree-upload-file`、`/api/tree-upload-complete`、`/api/tree-upload-token` |
+| 新年 | `/new-year/?id=…` | `/new-year/upload?token=…` | `/api/newyear-card`、`/api/newyear-upload`、`/api/newyear-upload-complete`、`/api/newyear-upload-token` |
 
-手動管道（Gumroad / Ko-fi / Payhip）賣家可用 `POST /api/upload-token`（生日）或
-`POST /api/tree-upload-token`（聖誕樹）帶 `x-cron-secret` 產生上傳連結貼給買家。
+手動管道（Gumroad / Ko-fi / Payhip）賣家可用 `POST /api/upload-token`（生日）、
+`POST /api/tree-upload-token`（聖誕樹）或 `POST /api/newyear-upload-token`（新年）
+帶 `x-cron-secret` 產生上傳連結貼給買家。
 
 Redis key 命名空間（同一 Upstash 不衝突）：
 
@@ -38,6 +42,8 @@ Redis key 命名空間（同一 Upstash 不衝突）：
   `upload-by-receipt:`、`upload-link:{receipt_id}`
 - 聖誕樹：以上全部加 `tree:` 前綴（`tree:card:`、`tree:upload:`、
   `tree:upload-link:` …）
+- 新年：全部加 `newyear:` 前綴（`newyear:card:`、`newyear:upload:`、
+  `newyear:upload-link:` …）
 - 共用：`etsy:token`、`done:{receipt_id}`、`pending:{receipt_id}`
   （混合單的交付紀錄合併存同一筆，完成卡不蓋掉其他卡種的連結）
 
@@ -101,20 +107,21 @@ preview 圖、assets 原圖、python 產生腳本等非部署檔未納入本資�
 | `BIRTHDAY_LISTING_STYLES` | 可選，例 `111:pink,222:navy`，依買的款式預選色系 |
 | `CHRISTMAS_TREE_LISTING_IDS` | 聖誕樹卡 listing ID，逗號分隔（上架後才有） |
 | `CHRISTMAS_TREE_LISTING_STYLES` | 可選，例 `333:classic,444:snow`，依買的款式預選色系 |
+| `NEWYEAR_LISTING_IDS` | 新年卡 listing ID（4650009900），逗號分隔（上架後才有） |
 | `BLOB_READ_WRITE_TOKEN` | Vercel 開通 Blob 後自動注入，不要手填、不要外流 |
 
-未填 `BIRTHDAY_LISTING_IDS` / `CHRISTMAS_TREE_LISTING_IDS` 前，該路分流不會觸發，
-雪花球不受影響。
+未填 `BIRTHDAY_LISTING_IDS` / `CHRISTMAS_TREE_LISTING_IDS` / `NEWYEAR_LISTING_IDS` 前，
+該路分流不會觸發，雪花球不受影響。
 
 ## 本地測試
 
 ```bash
-npm test   # node test-local.mjs && node test-birthday.mjs && node test-tree.mjs
+npm test   # test-local / test-birthday / test-tree / test-newyear / test-newyear-routing
 ```
 
 全部假資料：fetch 被替換，未預期 URL 直接 throw，不連真實帳號、不寄真信、
-不上傳真檔案。涵蓋：雪花球既有 8 組、生日 6 組、聖誕樹 6 組
-（含三路混合單交付、tree: key 前綴、pending 合併、health blob 布林）。
+不上傳真檔案。涵蓋：雪花球既有 8 組、生日 6 組、聖誕樹 6 組、新年卡 4 組
+＋新年分流 3 組（含混合單交付、key 前綴、pending 合併、health blob 布林）。
 
 ## 部署前還需要 Lin瑄 決定 / 授權（不要自行進行）
 
@@ -127,7 +134,7 @@ npm test   # node test-local.mjs && node test-birthday.mjs && node test-tree.mjs
 4. **款式上架範圍**：生日粉金/深藍金、聖誕樹四款是否都上，由她決定。
 5. **示範影片核准**：兩張新卡的 demo 影片必須經她看過核准後才可上架（既有約定）。
 6. **正式 listing ID**：Etsy 上架後把 ID 填入 `BIRTHDAY_LISTING_IDS` /
-   `CHRISTMAS_TREE_LISTING_IDS`（與對應 STYLES），Redeploy。
+   `CHRISTMAS_TREE_LISTING_IDS`（與對應 STYLES）/ `NEWYEAR_LISTING_IDS`，Redeploy。
 7. **端到端測試單**：部署後用手動 token 各走完一條生日與聖誕樹流程
    （上傳照片+錄音 → 收禮人連結唯讀確認 → 賣家通知信），再開放真實訂單；
    第一筆真實訂單陪她確認連結傳給對的人。
