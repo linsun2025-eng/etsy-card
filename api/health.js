@@ -14,6 +14,7 @@ export default async function handler(req, res) {
     birthdayListingIds: process.env.BIRTHDAY_LISTING_IDS || null,
     christmasTreeListingIds: process.env.CHRISTMAS_TREE_LISTING_IDS || null,
     newYearListingIds: process.env.NEWYEAR_LISTING_IDS || null,
+    valentineListingIds: process.env.VALENTINE_LISTING_IDS || null,
     hasRedis: !!process.env.UPSTASH_REDIS_REST_URL,
     // 只回「有沒有設定」，不回任何密鑰值。
     configured: {
