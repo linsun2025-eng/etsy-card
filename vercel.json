@@ -83,6 +83,33 @@
       ]
     },
     {
+      "source": "/valentine",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/valentine/upload",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/valentine/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/api/(.*)",
       "headers": [
         {
@@ -152,6 +179,26 @@
     {
       "source": "/api/newyear-upload-token",
       "destination": "/api/newyear-api?action=upload-token"
+    },
+    {
+      "source": "/api/valentine-card",
+      "destination": "/api/valentine-api?action=card"
+    },
+    {
+      "source": "/api/valentine-upload",
+      "destination": "/api/valentine-api?action=upload"
+    },
+    {
+      "source": "/api/valentine-upload-file",
+      "destination": "/api/valentine-api?action=upload-file"
+    },
+    {
+      "source": "/api/valentine-upload-complete",
+      "destination": "/api/valentine-api?action=upload-complete"
+    },
+    {
+      "source": "/api/valentine-upload-token",
+      "destination": "/api/valentine-api?action=upload-token"
     }
   ]
 }
