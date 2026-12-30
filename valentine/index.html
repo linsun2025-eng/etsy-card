@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>HyggePawNook | Valentine's Day Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#2a0812;color:#fff}
+#scene{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 28%,#8e2438 0%,#57122a 52%,#26060f 100%);transition:background .6s}
+body.blush #scene{background:radial-gradient(ellipse at 50% 28%,#e8a0b4 0%,#b65d78 55%,#5e2438 100%)}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:15;pointer-events:none}
+
+/* ===== 封面 ===== */
+#cover{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:30px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;cursor:pointer;transform-origin:left center;transition:transform 1.05s cubic-bezier(.22,.8,.24,1),opacity .8s;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#8e2438,#3d0a1c 78%)}
+body.blush #cover{background:radial-gradient(ellipse at 50% 30%,#e8a0b4,#7c3350 78%)}
+body.opened #cover{transform:perspective(1400px) rotateY(-102deg);opacity:0;pointer-events:none}
+#coverArt{position:relative;z-index:1;width:min(78vw,46vh,430px);aspect-ratio:1/1;margin-top:8px;animation:coverFloat 6s ease-in-out infinite}
+@keyframes coverFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+#coverArt img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 3px rgba(243,214,139,.85),0 0 54px rgba(255,120,150,.35)}
+#cover h1{position:relative;z-index:2;font-family:"Great Vibes","Snell Roundhand",cursive;font-weight:400;font-size:clamp(46px,13vw,80px);line-height:1.05;background:linear-gradient(180deg,#fff8e2,#f3d68b 55%,#d98a4a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 16px rgba(60,5,20,.6))}
+#coverFor{position:relative;z-index:2;font-family:Georgia,serif;letter-spacing:.3em;text-indent:.3em;color:#ffeef2;font-size:clamp(13px,3.8vw,18px);text-shadow:0 2px 12px rgba(60,5,20,.8);min-height:1.2em}
+#coverRule{position:relative;z-index:2;color:#f3d68b;font-size:14px;letter-spacing:.55em;text-indent:.55em}
+#coverSpacer{flex:1}
+#openBtn{position:relative;z-index:2;font-size:16.5px;padding:13px 30px;animation:openPulse 1.8s ease-in-out infinite}
+@keyframes openPulse{50%{transform:scale(1.045);box-shadow:0 0 28px rgba(255,150,170,.6)}}
+#coverNote{position:relative;z-index:2;font-size:11.5px;color:rgba(255,238,242,.72);letter-spacing:.06em;display:none}
+
+/* ===== 開卡後：情書頁 + 愛心畫面 ===== */
+#spread{position:fixed;inset:0;z-index:3;display:grid;grid-template-rows:44% 56%;padding:12px 12px calc(76px + env(safe-area-inset-bottom));gap:10px;opacity:0;transform:scale(.965);transition:opacity .7s .18s,transform .8s .18s;pointer-events:none}
+body.opened #spread{opacity:1;transform:none;pointer-events:auto}
+@media(min-aspect-ratio:1/1){#spread{grid-template-rows:none;grid-template-columns:46% 54%}}
+#artPage{position:relative;overflow:hidden;border-radius:22px;box-shadow:inset 0 0 0 1px rgba(243,214,139,.35),0 20px 55px rgba(0,0,0,.45);background:#3d0a1c}
+#artPage img{width:100%;height:100%;object-fit:cover;display:block}
+#artPage:before{content:"";position:absolute;inset:7px;border:1px solid rgba(243,214,139,.45);border-radius:17px;pointer-events:none;z-index:2}
+#bigHeart{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);z-index:3;font-size:44px;color:#ff5d7e;text-shadow:0 0 22px rgba(255,93,126,.85),0 4px 14px rgba(0,0,0,.4);animation:heartbeat 1.5s ease-in-out infinite;pointer-events:none}
+@keyframes heartbeat{0%,100%{scale:1}12%{scale:1.18}24%{scale:1}36%{scale:1.14}48%{scale:1}}
+#letterPage{position:relative;overflow:auto;display:flex;flex-direction:column;justify-content:center;border-radius:22px;padding:20px 18px;color:#6d2432;background:linear-gradient(155deg,#fffaf2,#ffe9ee 58%,#fff3da);box-shadow:inset 0 0 0 1px rgba(190,90,100,.3),inset -18px 0 28px rgba(190,90,100,.1),0 20px 55px rgba(0,0,0,.45)}
+body.blush #letterPage{background:linear-gradient(155deg,#fffaf2,#ffeef4 58%,#fff6e6)}
+#letterPage:before{content:"";position:absolute;inset:10px;border:1px solid rgba(190,90,100,.35);border-radius:16px;pointer-events:none}
+#letterTitle{font-family:"Great Vibes","Snell Roundhand","Brush Script MT",cursive;font-size:clamp(28px,7.4vw,52px);color:#b03050;text-align:center;line-height:1.05}
+#letterTo{font-family:"Great Vibes","Snell Roundhand","Brush Script MT",cursive;font-size:clamp(21px,5.6vw,36px);margin-top:8px;color:#7c2233}
+#letterMsg{font-family:Georgia,serif;font-style:italic;font-size:clamp(13.5px,3.7vw,20px);line-height:1.6;margin-top:8px;white-space:pre-wrap}
+#letterFrom{font-family:"Great Vibes","Snell Roundhand","Brush Script MT",cursive;font-size:clamp(21px,5.6vw,36px);text-align:right;margin-top:10px;color:#b03050}
+#letterDecor{text-align:center;color:#d4697e;opacity:.8;margin-top:14px;font-size:15px;letter-spacing:.4em}
+#photoStrip{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#photoStrip:empty{display:none}
+.photoHeart{position:relative;width:58px;height:58px;flex:0 0 auto;cursor:pointer;border:none;padding:0;background:none}
+.photoHeart img{width:58px;height:58px;object-fit:cover;border-radius:50%;border:2.5px solid #e8a0a8;box-shadow:0 0 12px rgba(255,120,150,.45),0 4px 12px rgba(0,0,0,.25);display:block}
+.photoHeart::after{content:"♥";position:absolute;right:-3px;bottom:-3px;background:#d6335c;color:#fff;border-radius:50%;width:19px;height:19px;font-size:11px;line-height:19px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.photoHeart:hover{transform:scale(1.08)}
+#playVoiceBtn{margin-top:14px;align-self:center;background:linear-gradient(135deg,#d6335c,#f0768e);color:#fff;font-weight:700;border:none;display:none}
+#playVoiceBtn.show{display:inline-block}
+
+/* ===== 工具列 / 彈窗 / 提示 ===== */
+#toolbar{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;display:none;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px;z-index:16}
+body.opened #toolbar{display:flex}
+button{border:1px solid rgba(243,214,139,.5);background:rgba(40,6,16,.55);color:#ffeef2;border-radius:999px;padding:9px 16px;font-size:13.5px;letter-spacing:.04em;cursor:pointer;backdrop-filter:blur(10px);box-shadow:0 4px 16px rgba(0,0,0,.35);font-family:inherit}
+button:active{transform:scale(.96)}
+button.primary{background:linear-gradient(135deg,#d6335c,#f0768e);color:#fff;font-weight:700;border:none}
+#modal{position:fixed;inset:0;background:rgba(16,2,8,.92);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:30;padding:24px}
+#modal.open{display:flex}
+#modal img{max-width:min(88vw,440px);max-height:62vh;border-radius:18px;border:3px solid #e8a0a8;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:rgba(40,6,16,.92);border:1px solid rgba(243,214,139,.5);color:#fff;padding:9px 17px;border-radius:999px;font-size:13.5px;opacity:0;pointer-events:none;transition:.3s;z-index:40;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#gone{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;padding:26px;background:radial-gradient(ellipse at 50% 30%,#57122a,#26060f)}
+#gone .box{max-width:420px;text-align:center;font-size:15px;line-height:1.65;color:#ffd9df}
+@media(max-width:759px){.photoHeart,.photoHeart img{width:44px;height:44px}#letterPage:before{inset:6px}#bigHeart{font-size:34px}}
+@media (prefers-reduced-motion: reduce){#coverArt,#bigHeart,#openBtn{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+
+<main id="spread" aria-label="Opened Valentine's card">
+  <section id="artPage" aria-label="Er Er and Mo Mo with roses">
+    <img src="cover.webp" alt="Er Er the cream poodle and Mo Mo the grey Maine Coon with roses">
+    <div id="bigHeart" aria-hidden="true">♥</div>
+  </section>
+  <section id="letterPage" aria-label="Love letter">
+    <div id="letterTitle">Happy Valentine's Day</div>
+    <div id="letterTo"></div>
+    <div id="letterMsg"></div>
+    <div id="letterFrom"></div>
+    <div id="letterDecor" aria-hidden="true">♥ ♥ ♥</div>
+    <div id="photoStrip" aria-label="Your photos"></div>
+    <button id="playVoiceBtn" type="button">💌 Listen to the voice message</button>
+  </section>
+</main>
+
+<section id="cover" role="button" tabindex="0" aria-label="Open the Valentine's card">
+  <div id="coverArt"><img src="cover.webp" alt="Er Er the cream poodle and Mo Mo the grey Maine Coon with roses"></div>
+  <h1>Happy Valentine's Day</h1>
+  <div id="coverFor"></div>
+  <div id="coverRule" aria-hidden="true">♥ ✦ ♥</div>
+  <div id="coverSpacer"></div>
+  <button id="openBtn" class="primary" type="button">Tap to open your card ♥</button>
+  <div id="coverNote">Sample preview — every card is personalised with their name, your message, photos and your voice.</div>
+</section>
+
+<canvas id="fx"></canvas>
+
+<div id="toolbar">
+  <button id="musicBtn" type="button">♪ Music: On</button>
+  <button id="heartsBtn" type="button">♥ More hearts</button>
+  <button id="voiceBtn" type="button" style="display:none">💌 Voice message</button>
+</div>
+
+<div id="modal" role="dialog" aria-label="Photo viewer">
+  <img id="modalImg" alt="Your photo, larger">
+  <button id="modalClose" type="button">Close</button>
+</div>
+
+<div id="gone"><div class="box">This card is no longer available.<br>If someone sent you this link, please ask them to check it — or message HyggePawNook on Etsy and we will help.</div></div>
+
+<div id="toast" role="status"></div>
+<audio id="music" src="music.mp3" loop preload="auto"></audio>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const clean = (v, f) => String(v ?? f ?? "").slice(0, 240);
+const DEFAULTS = {
+  to: "my love",
+  msg: "Every day with you feels like a little celebration. Thank you for the laughs, the hugs, and for being exactly who you are. Happy Valentine's Day!",
+  from: "HyggePawNook",
+  style: "rose",
+};
+
+let card = { ...DEFAULTS, photos: [], voiceUrl: null };
+let opened = false;
+let musicOn = true;
+
+function toast(text) {
+  const el = $("toast");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function fill() {
+  document.body.classList.toggle("blush", card.style === "blush");
+  $("coverFor").textContent = card.to ? "FOR " + card.to.toUpperCase() : "";
+  $("letterTo").textContent = "Dear " + (card.to || DEFAULTS.to) + ",";
+  $("letterMsg").textContent = card.msg || DEFAULTS.msg;
+  $("letterFrom").textContent = "With love, " + (card.from || DEFAULTS.from);
+
+  const strip = $("photoStrip");
+  strip.innerHTML = "";
+  (card.photos || []).forEach((p, i) => {
+    if (!p || !p.url) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "photoHeart";
+    b.setAttribute("aria-label", "View photo " + (i + 1));
+    const img = document.createElement("img");
+    img.src = p.url;
+    img.alt = "Photo " + (i + 1);
+    img.loading = "lazy";
+    b.appendChild(img);
+    b.addEventListener("click", () => { $("modalImg").src = p.url; $("modal").classList.add("open"); });
+    strip.appendChild(b);
+  });
+
+  const hasVoice = !!card.voiceUrl;
+  $("playVoiceBtn").classList.toggle("show", hasVoice);
+  $("voiceBtn").style.display = hasVoice ? "" : "none";
+}
+$("modalClose").addEventListener("click", () => $("modal").classList.remove("open"));
+$("modal").addEventListener("click", e => { if (e.target === $("modal")) $("modal").classList.remove("open"); });
+
+function playVoice() {
+  if (!card.voiceUrl) return;
+  new Audio(card.voiceUrl).play().catch(() => toast("Playback failed, please try again"));
+}
+$("playVoiceBtn").addEventListener("click", playVoice);
+$("voiceBtn").addEventListener("click", playVoice);
+
+/* ============ 音樂：她自己的輕音樂 loop（music.mp3），開卡時由點擊手勢啟動 ============ */
+const music = $("music");
+music.volume = 0.55;
+function startMusic() {
+  if (!musicOn) return;
+  music.play().catch(() => {});
+}
+$("musicBtn").addEventListener("click", () => {
+  musicOn = !musicOn;
+  $("musicBtn").textContent = musicOn ? "♪ Music: On" : "♪ Music: Off";
+  if (musicOn) startMusic(); else music.pause();
+});
+
+/* ============ 愛心 / 花瓣粒子（ambient 漂浮 + finale 爆發） ============ */
+const cv = $("fx"), ctx = cv.getContext("2d");
+let W = 0, H = 0;
+function sizeFx() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+sizeFx();
+addEventListener("resize", sizeFx);
+
+const HEART_COLORS = ["#ff5d7e", "#ff87a0", "#f0768e", "#ffb3c1", "#e8c476", "#d6335c"];
+function drawHeart(x, y, s, color, alpha, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(s, s);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, 3.2);
+  ctx.bezierCurveTo(0, 1.6, -1.4, 0.4, -2.6, 0.4);
+  ctx.bezierCurveTo(-4.4, 0.4, -4.4, 2.6, -4.4, 3);
+  ctx.bezierCurveTo(-4.4, 5, -2.2, 6.6, 0, 8.4);
+  ctx.bezierCurveTo(2.2, 6.6, 4.4, 5, 4.4, 3);
+  ctx.bezierCurveTo(4.4, 2.6, 4.4, 0.4, 2.6, 0.4);
+  ctx.bezierCurveTo(1.4, 0.4, 0, 1.6, 0, 3.2);
+  ctx.fill();
+  ctx.restore();
+}
+
+const ambient = [];   // 緩慢上漂的愛心與花瓣
+const burstP = [];    // 爆發粒子
+function spawnAmbient() {
+  if (ambient.length >= 22 || document.hidden) return;
+  const petal = Math.random() < 0.45;
+  ambient.push({
+    x: Math.random() * W,
+    y: H + 16,
+    s: petal ? 0.9 + Math.random() * 1.1 : 0.7 + Math.random() * 1.3,
+    vy: 0.25 + Math.random() * 0.5,
+    sway: Math.random() * Math.PI * 2,
+    swaySpeed: 0.008 + Math.random() * 0.014,
+    rot: (Math.random() - 0.5) * 0.8,
+    petal,
+    color: petal ? "#ffc2cf" : HEART_COLORS[(Math.random() * HEART_COLORS.length) | 0],
+    alpha: 0.35 + Math.random() * 0.4,
+  });
+}
+function burst(x, y, n = 70) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const v = 1.2 + Math.random() * 4.6;
+    burstP.push({
+      x, y,
+      vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.2,
+      s: 0.8 + Math.random() * 1.9,
+      life: 60 + Math.random() * 50,
+      maxLife: 110,
+      rot: (Math.random() - 0.5) * 1.6,
+      color: HEART_COLORS[(Math.random() * HEART_COLORS.length) | 0],
+    });
+  }
+}
+function finale() {
+  burst(W * 0.5, H * 0.38, 90);
+  setTimeout(() => burst(W * 0.28, H * 0.5, 55), 180);
+  setTimeout(() => burst(W * 0.72, H * 0.5, 55), 360);
+}
+function loopFx() {
+  ctx.clearRect(0, 0, W, H);
+  if (opened && Math.random() < 0.06) spawnAmbient();
+  for (let i = ambient.length - 1; i >= 0; i--) {
+    const p = ambient[i];
+    p.sway += p.swaySpeed;
+    p.x += Math.sin(p.sway) * 0.5;
+    p.y -= p.vy;
+    if (p.y < -20) { ambient.splice(i, 1); continue; }
+    if (p.petal) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot + Math.sin(p.sway) * 0.4);
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5 * p.s, 3 * p.s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      drawHeart(p.x, p.y, p.s, p.color, p.alpha, Math.sin(p.sway) * 0.25);
+    }
+  }
+  for (let i = burstP.length - 1; i >= 0; i--) {
+    const p = burstP[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.045; p.vx *= 0.99;
+    p.life--;
+    if (p.life <= 0) { burstP.splice(i, 1); continue; }
+    drawHeart(p.x, p.y, p.s, p.color, Math.min(1, p.life / 45), p.rot);
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(loopFx);
+}
+loopFx();
+$("heartsBtn").addEventListener("click", finale);
+
+/* ============ 開卡 ============ */
+function openCard() {
+  if (!ready || opened) return;
+  opened = true;
+  document.body.classList.add("opened");
+  startMusic();
+  setTimeout(finale, 450);
+}
+$("cover").addEventListener("click", openCard);
+$("cover").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCard(); } });
+
+/* ============ 載入卡片資料 ============ */
+const cardId = q.get("id") || "";
+let ready = !cardId;
+if (cardId) {
+  // 正式卡：向後端讀這張卡的 To/From/Message/色系/照片/錄音；讀不到就顯示失效訊息。
+  fetch("/api/valentine-card?id=" + encodeURIComponent(cardId))
+    .then(r => r.json().then(j => ({ ok: r.ok, j })))
+    .then(({ ok, j }) => {
+      if (!ok || !j.ok || !j.card) throw new Error("gone");
+      card = { ...DEFAULTS, ...j.card, photos: j.card.photos || [], voiceUrl: j.card.voiceUrl || null };
+      fill();
+      ready = true;
+    })
+    .catch(() => {
+      $("cover").style.display = "none";
+      $("gone").style.display = "flex";
+    });
+} else {
+  // 無 id：樣品預覽（可用 ?to=&from=&msg=&style= 帶入展示文字）。
+  $("coverNote").style.display = "block";
+  card = {
+    ...DEFAULTS,
+    to: clean(q.get("to"), DEFAULTS.to),
+    msg: clean(q.get("msg"), DEFAULTS.msg),
+    from: clean(q.get("from"), DEFAULTS.from),
+    style: q.get("style") === "blush" ? "blush" : "rose",
+    photos: [],
+    voiceUrl: null,
+  };
+  fill();
+}
+</script>
+</body>
+</html>
